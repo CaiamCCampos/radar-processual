@@ -1,6 +1,8 @@
 name: Teste DataJud
 
 on:
+  schedule:
+    - cron: "17 */2 * * *" # a cada 2 horas (UTC), para mapear quando o CNJ responde
   workflow_dispatch:
     inputs:
       tribunal:
