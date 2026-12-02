@@ -1,0 +1,37 @@
+name: Teste DataJud
+
+on:
+  workflow_dispatch:
+    inputs:
+      tribunal:
+        description: "Sigla do tribunal (ex.: trt2, tjsp, trf3)"
+        default: "trt2"
+      quantidade:
+        description: "Quantidade de processos"
+        default: "100"
+  push:
+    paths:
+      - "testes/**"
+      - ".github/workflows/teste-datajud.yml"
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Rodar teste
+        working-directory: testes
+        run: node teste-datajud.js "${{ github.event.inputs.tribunal || 'trt2' }}" "${{ github.event.inputs.quantidade || '100' }}"
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultado-datajud
+          path: |
+            testes/resultado.csv
+            testes/resultado.json
+          if-no-files-found: ignore
