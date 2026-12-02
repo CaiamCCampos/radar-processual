@@ -477,7 +477,7 @@ function renderBusca(){
 
 function dicaExemplos(){
   const cpf = processos[0]?.docAutor, cnpj = "11222333000101";
-  $("dicaDoc").innerHTML = `Custo estimado: ${brl2(PRECOS.documento)} por busca. Para testar com os dados fictícios: <button type="button" data-ex="${cpf}">CPF ${formatarDoc(cpf)}</button> ou <button type="button" data-ex="${cnpj}">CNPJ ${formatarDoc(cnpj)}</button>`;
+  $("dicaDoc").innerHTML = `Para testar com os dados fictícios:<button type="button" data-ex="${cpf}">CPF ${formatarDoc(cpf)}</button> ou <button type="button" data-ex="${cnpj}">CNPJ ${formatarDoc(cnpj)}</button>`;
   document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{ $("fDoc").value=formatarDoc(b.dataset.ex); $("formDoc").requestSubmit(); });
 }
 
