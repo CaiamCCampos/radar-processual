@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar Processual</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#111827; --muted:#6b7280; --soft:#9ca3af;
+    --line:#eceef2; --brand:#2b59c3; --brand-soft:#eef3fd;
+    --ok:#15803d; --ok-soft:#ecfdf3; --warn:#b45309; --warn-soft:#fff7ed; --info:#6d28d9; --info-soft:#f5f3ff;
+    --r:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+  button{font-family:inherit}
+
+  /* ---------- topo ---------- */
+  .topo{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .topo-in{max-width:1240px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
+  .marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+  .marca i{width:28px;height:28px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px}
+  .marca small{font-weight:500;color:var(--soft);font-size:12px;margin-left:2px}
+  .abas{display:flex;gap:2px;margin-left:auto;background:#f1f3f6;padding:3px;border-radius:10px}
+  .abas button{border:0;background:transparent;padding:7px 14px;border-radius:8px;color:var(--muted);font-weight:550;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px}
+  .abas button.ativo{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+  .cont{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center}
+  .cont.zero{background:#d9dde4;color:#fff}
+
+  /* ---------- layout ---------- */
+  main{max-width:1240px;margin:0 auto;padding:24px 20px 110px}
+  .tela{display:none}.tela.ativa{display:block}
+  .titulo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .titulo h2{margin:0;font-size:20px;letter-spacing:-.02em}
+  .titulo p{margin:2px 0 0;color:var(--muted)}
+  .grade{display:grid;grid-template-columns:260px 1fr;gap:24px;align-items:start}
+
+  /* ---------- filtros ---------- */
+  .filtros{position:sticky;top:76px}
+  .filtros-cab{display:none}
+  .grupo{margin-bottom:18px}
+  .grupo>label,.grupo .rot{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .ctl{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;color:var(--ink);outline:none;transition:border .15s}
+  .ctl:focus{border-color:var(--brand)}
+  .duplo{display:flex;gap:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font-size:13px;cursor:pointer;color:var(--muted);user-select:none}
+  .chip.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:600}
+  .link{background:none;border:0;color:var(--brand);font-weight:600;cursor:pointer;padding:0;font-size:13px}
+
+  /* ---------- botões ---------- */
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s}
+  .btn.pri{background:var(--brand);color:#fff}
+  .btn.pri:disabled{opacity:.4;cursor:not-allowed}
+  .btn.sec{background:var(--brand-soft);color:var(--brand)}
+  .btn.fan{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn.peq{padding:7px 12px;font-size:13px}
+
+  /* ---------- barra de resultados ---------- */
+  .barra{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .barra .resumo-txt{color:var(--muted)}
+  .barra .resumo-txt b{color:var(--ink)}
+  .barra .dir{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .barra select{width:auto}
+  .so-mobile{display:none}
+
+  /* ---------- lista de processos ---------- */
+  .lista{display:flex;flex-direction:column;gap:8px}
+  .proc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;grid-template-columns:22px 1.4fr 1fr 1fr auto;gap:16px;align-items:center;cursor:pointer;transition:border .15s,box-shadow .15s}
+  .proc:hover{border-color:#d6dbe3}
+  .proc.sel{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  .marcar{width:20px;height:20px;border-radius:6px;border:1.5px solid #cbd1da;display:grid;place-items:center;color:#fff;font-size:12px}
+  .proc.sel .marcar{background:var(--brand);border-color:var(--brand)}
+  .nome{font-weight:600}
+  .meta{color:var(--muted);font-size:12.5px}
+  .num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;color:var(--muted)}
+  .valor{font-weight:700;font-size:16px;letter-spacing:-.01em;text-align:right;white-space:nowrap}
+  .pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .f-rpv{background:var(--ok-soft);color:var(--ok)}.f-cump{background:var(--warn-soft);color:var(--warn)}.f-tj{background:var(--info-soft);color:var(--info)}
+  .doc-busca{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .doc-busca .ctl{flex:1;min-width:200px;font-size:16px}
+  .doc-busca .dica{width:100%;font-size:12.5px;color:var(--muted)}
+  .doc-busca .dica button{background:none;border:0;color:var(--brand);cursor:pointer;font-size:12.5px;padding:0 4px;font-weight:600}
+  .doc-ativo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--brand-soft);color:var(--brand);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:13.5px}
+  .doc-ativo .link{margin-left:auto}
+  .erro{color:#b91c1c;font-size:12.5px;width:100%}
+  .vazio{padding:48px 20px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:var(--r)}
+
+  /* ---------- barra de ação flutuante ---------- */
+  .acao{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140%);background:var(--ink);color:#fff;border-radius:14px;padding:10px 10px 10px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(17,24,39,.25);transition:transform .25s;z-index:30;max-width:calc(100% - 24px)}
+  .acao.vis{transform:translateX(-50%) translateY(0)}
+  .acao .btn.pri{background:#fff;color:var(--ink)}
+  .acao .lim{background:none;border:0;color:#9ca3af;cursor:pointer;font-size:13px}
+
+  /* ---------- cartões gerais ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+  .kpi{background:var(--bg);border-radius:12px;padding:12px 14px}
+  .kpi b{display:block;font-size:19px;letter-spacing:-.02em}
+  .kpi span{font-size:12px;color:var(--muted)}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:0}
+  .nota{background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px}
+  .toggle{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;margin-bottom:6px}
+  .toggle input{width:18px;height:18px;accent-color:var(--brand)}
+  .pet{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap;padding:6px 10px;border:1px solid var(--line);border-radius:99px}
+  .pet input{width:16px;height:16px;accent-color:var(--brand);margin:0}
+  .pet.on{border-color:var(--brand);color:var(--brand);background:var(--brand-soft);font-weight:600}
+  .item .lado{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+
+  /* ---------- fichas ---------- */
+  .fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+  .ficha .cab{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .ficha h4{margin:0;font-size:16px;letter-spacing:-.01em}
+  .ficha dl{display:grid;grid-template-columns:105px 1fr;gap:8px 12px;margin:16px 0;font-size:13px}
+  .ficha dt{color:var(--muted)}.ficha dd{margin:0;word-break:break-word}
+  .ficha .acoes{display:flex;gap:8px;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:10px 8px;border-bottom:1px solid var(--line)}
+  td{padding:12px 8px;border-bottom:1px solid var(--line)}
+  .carregando{color:var(--muted);font-size:13px}
+
+  /* ---------- navegação inferior (celular) ---------- */
+  .nav-mob{display:none}
+  .fundo{display:none}
+
+  /* ================= CELULAR ================= */
+  @media (max-width:820px){
+    .abas{display:none}
+    .topo-in{padding:12px 16px}
+    main{padding:16px 14px 150px}
+    .grade{grid-template-columns:1fr;gap:0}
+    .so-mobile{display:inline-flex}
+    .titulo h2{font-size:18px}
+
+    .filtros{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;background:#fff;border-radius:18px 18px 0 0;padding:8px 18px 24px;max-height:82vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 30px rgba(17,24,39,.15)}
+    .filtros.aberto{transform:translateY(0)}
+    .filtros-cab{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;padding:10px 0 14px;margin-bottom:4px}
+    .filtros-cab b{font-size:16px}
+    .fundo{display:block;position:fixed;inset:0;background:rgba(17,24,39,.35);z-index:45;opacity:0;pointer-events:none;transition:opacity .25s}
+    .fundo.vis{opacity:1;pointer-events:auto}
+
+    .proc{grid-template-columns:22px 1fr auto;grid-template-areas:"m a v" "m b b" "m c c";gap:6px 12px;padding:14px}
+    .proc .c-autor{grid-area:a}.proc .c-valor{grid-area:v}.proc .c-reu{grid-area:b}.proc .c-proc{grid-area:c}
+    .proc .marcar{grid-area:m;align-self:start;margin-top:2px}
+    .valor{font-size:15px}
+
+    .acao{bottom:calc(76px + env(safe-area-inset-bottom));left:12px;right:12px;transform:translateY(200%);max-width:none}
+    .acao.vis{transform:translateY(0)}
+    .acao .btn{flex:1}
+
+    .nav-mob{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+    .nav-mob button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--soft);padding:6px 0;cursor:pointer;position:relative;font-weight:550}
+    .nav-mob button svg{width:22px;height:22px}
+    .nav-mob button.ativo{color:var(--brand)}
+    .nav-mob .cont{position:absolute;top:2px;left:calc(50% + 6px)}
+
+    .ficha dl{grid-template-columns:95px 1fr}
+    .fichas{grid-template-columns:1fr}
+    .esconde-mob{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca"><i>R</i>Radar Processual <small>protótipo</small></div>
+    <nav class="abas">
+      <button data-tela="busca" class="ativo">Processos</button>
+      <button data-tela="fila">Consulta <span class="cont zero" data-cont="fila">0</span></button>
+      <button data-tela="fichas">Fichas <span class="cont zero" data-cont="fichas">0</span></button>
+      <button data-tela="custos">Custos</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- PROCESSOS -->
+  <section class="tela ativa" id="tela-busca">
+    <div class="titulo">
+      <div><h2>Processos com valor a receber</h2><p id="resumoTopo">Carregando…</p></div>
+    </div>
+    <form class="doc-busca" id="formDoc" autocomplete="off">
+      <input class="ctl" id="fDoc" placeholder="Buscar por CPF ou CNPJ" inputmode="numeric" maxlength="18">
+      <button class="btn pri" type="submit">Buscar</button>
+      <div class="erro" id="erroDoc" hidden></div>
+      <div class="dica" id="dicaDoc"></div>
+    </form>
+    <div class="grade">
+      <aside class="filtros" id="filtros">
+        <div class="filtros-cab"><b>Filtros</b><button class="link" id="fecharFiltros">Ver resultados</button></div>
+        <div class="grupo"><span class="rot">Fase</span>
+          <div class="chips" id="chipsFase">
+            <span class="chip on" data-v="rpv">RPV / precatório</span>
+            <span class="chip on" data-v="cump">Cumprimento</span>
+            <span class="chip on" data-v="tj">Trânsito em julgado</span>
+          </div></div>
+        <div class="grupo"><label>Valor (R$)</label>
+          <div class="duplo"><input class="ctl" type="number" id="fVmin" placeholder="Mínimo" inputmode="numeric"><input class="ctl" type="number" id="fVmax" placeholder="Máximo" inputmode="numeric"></div></div>
+        <div class="grupo"><label>Estado</label><select class="ctl" id="fEstado"><option value="">Todos</option></select></div>
+        <div class="grupo"><label>Justiça</label><select class="ctl" id="fJustica"><option value="">Todas</option><option>Trabalhista</option><option>Estadual</option><option>Federal</option></select></div>
+        <div class="grupo"><span class="rot">Sexo do autor</span>
+          <div class="chips" id="chipsSexo"><span class="chip on" data-v="">Todos</span><span class="chip" data-v="F">Feminino</span><span class="chip" data-v="M">Masculino</span></div></div>
+        <div class="grupo"><label>Idade do autor</label>
+          <div class="duplo"><input class="ctl" type="number" id="fImin" placeholder="De" inputmode="numeric"><input class="ctl" type="number" id="fImax" placeholder="Até" inputmode="numeric"></div></div>
+        <div class="grupo"><span class="rot">Tipo de réu</span>
+          <div class="chips" id="chipsReu"><span class="chip on" data-v="">Todos</span><span class="chip" data-v="governo">Governo</span><span class="chip" data-v="empresa">Empresa</span></div></div>
+        <div class="grupo"><label>Buscar</label><input class="ctl" type="text" id="fTexto" placeholder="Nome, réu ou nº do processo"></div>
+        <button class="link" id="limpar">Limpar filtros</button>
+      </aside>
+
+      <div>
+        <div class="barra">
+          <button class="btn fan peq so-mobile" id="abrirFiltros">Filtros <span class="cont zero" id="nFiltros" style="margin-left:4px">0</span></button>
+          <span class="resumo-txt esconde-mob" id="resumoLista"></span>
+          <div class="dir">
+            <select class="ctl" id="ordem">
+              <option value="valor-desc">Maior valor</option>
+              <option value="valor-asc">Menor valor</option>
+              <option value="idade-asc">Mais jovem</option>
+              <option value="data-desc">Mais recente</option>
+            </select>
+            <button class="btn fan peq esconde-mob" id="selTodos">Selecionar todos</button>
+          </div>
+        </div>
+        <div class="doc-ativo" id="docAtivo" hidden></div>
+        <div class="lista" id="lista"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONSULTA -->
+  <section class="tela" id="tela-fila">
+    <div class="titulo"><div><h2>Consulta de pessoas</h2><p>Confira a lista e o custo antes de confirmar.</p></div></div>
+    <div class="card">
+      <div id="listaFila"></div>
+      <div class="kpis" id="resumoFila"></div>
+      <label class="toggle"><input type="checkbox" id="comPeticao"><span>Pedir petição em todos <span class="meta">· ou marque um a um na lista · preço a confirmar</span></span></label>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn pri" id="confirmarConsulta">Confirmar consulta</button>
+        <span id="statusConsulta" class="carregando"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FICHAS -->
+  <section class="tela" id="tela-fichas">
+    <div class="titulo"><div><h2>Fichas</h2><p id="infoFichas"></p></div><button class="btn sec peq" id="exportar">Exportar Excel</button></div>
+    <div class="fichas" id="listaFichas"></div>
+  </section>
+
+  <!-- CUSTOS -->
+  <section class="tela" id="tela-custos">
+    <div class="titulo"><div><h2>Custos do mês</h2><p>Gastos com consultas, por fornecedor.</p></div></div>
+    <div class="card">
+      <div class="kpis" id="resumoCustos" style="margin-top:0"></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Data</th><th>Fornecedor</th><th>Tipo</th><th>Qtd</th><th style="text-align:right">Valor</th></tr></thead><tbody id="corpoCustos"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<div class="acao" id="acao">
+  <span id="acaoTxt">0 selecionados</span>
+  <button class="lim" id="limparSel">Limpar</button>
+  <button class="btn pri peq" id="enviarFila">Consultar pessoas</button>
+</div>
+
+<div class="fundo" id="fundo"></div>
+
+<nav class="nav-mob">
+  <button data-tela="busca" class="ativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Processos</button>
+  <button data-tela="fila"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Consulta<span class="cont zero" data-cont="fila">0</span></button>
+  <button data-tela="fichas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Fichas<span class="cont zero" data-cont="fichas">0</span></button>
+  <button data-tela="custos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/></svg>Custos</button>
+</nav>
+
+<script>
+/* ============================================================
+   CAMADA DE DADOS
+   Hoje: dados fictícios. Depois: cada função chama o Cloudflare
+   Worker, que fala com DataJud, Judit e o bureau (conectores).
+   ============================================================ */
+const PRECOS = { processo: 0.25, pessoa: 1.50, peticao: 15.00, documento: 1.50 }; // estimativas, confirmar
+
+const api = {
+  async buscarProcessos() { return gerarProcessosFicticios(80); },
+  // Real: Judit (search_type cpf/cnpj) ou Direct Data. Traz processos onde o documento é autor ou réu.
+  async buscarPorDocumento(doc) {
+    await new Promise(r => setTimeout(r, 700));
+    return processos.filter(p => p.docAutor === doc || p.cnpjReu === doc);
+  },
+  // Recebe a lista com _pet = true nos processos que devem trazer a petição.
+  async consultarPessoas(lote) {
+    await new Promise(r => setTimeout(r, 1200));
+    return lote.map(({_pet, ...p}) => ({
+      ...p,
+      telefone: `(${p.ddd}) 9${rnd(1000,9999)}-${rnd(1000,9999)}`,
+      renda: rnd(15, 120) * 100,
+      peticao: _pet ? "disponível" : null
+    }));
+  }
+};
+
+/* ---------- dados fictícios (semente fixa) ---------- */
+let semente = 7;
+function rand(){ semente = (semente * 9301 + 49297) % 233280; return semente / 233280; }
+function rnd(a,b){ return Math.floor(a + rand() * (b - a + 1)); }
+function pick(arr){ return arr[Math.floor(rand() * arr.length)]; }
+
+function gerarProcessosFicticios(n){
+  const nomesF = ["Maria","Ana","Juliana","Patrícia","Fernanda","Sandra","Luciana","Cláudia","Rosana","Débora"];
+  const nomesM = ["José","Carlos","Paulo","Marcos","Rafael","Antônio","Luiz","Eduardo","Rodrigo","Sérgio"];
+  const sobren = ["Silva","Souza","Oliveira","Pereira","Costa","Rodrigues","Almeida","Lima","Gomes","Ribeiro","Carvalho","Martins"];
+  const estados = [["SP","11","TRT-2","TJSP","TRF-3"],["RJ","21","TRT-1","TJRJ","TRF-2"],["MG","31","TRT-3","TJMG","TRF-6"],["PR","41","TRT-9","TJPR","TRF-4"],["BA","71","TRT-5","TJBA","TRF-1"],["RS","51","TRT-4","TJRS","TRF-4"]];
+  const empresas = ["Transportes Exemplo Ltda","Comercial Fictícia S.A.","Indústria Modelo Ltda","Banco Hipotético S.A.","Construtora Demo Ltda","Varejo Teste S.A."];
+  const cnpjs = {"Transportes Exemplo Ltda":"11222333000101","Comercial Fictícia S.A.":"22333444000102","Indústria Modelo Ltda":"33444555000103","Banco Hipotético S.A.":"44555666000104","Construtora Demo Ltda":"55666777000105","Varejo Teste S.A.":"66777888000106","INSS":"29979036000140","União Federal":"00394460000141"};
+  const governo = ["INSS","União Federal","Estado","Município"];
+  const fases = [["rpv","RPV expedida"],["rpv","Precatório expedido"],["rpv","Alvará expedido"],["cump","Cumprimento de sentença"],["tj","Trânsito em julgado"]];
+  const out = [];
+  for (let i = 0; i < n; i++){
+    const sexo = rand() < 0.5 ? "F" : "M";
+    const nome = `${pick(sexo==="F"?nomesF:nomesM)} ${pick(sobren)} ${pick(sobren)}`;
+    const est = pick(estados);
+    const justica = pick(["Trabalhista","Trabalhista","Estadual","Federal"]);
+    const tribunal = justica==="Trabalhista" ? est[2] : justica==="Estadual" ? est[3] : est[4];
+    const tipoReu = justica==="Federal" ? "governo" : (rand()<0.25 ? "governo" : "empresa");
+    const reu = tipoReu==="governo" ? (justica==="Federal" ? pick(["INSS","União Federal"]) : pick(governo)) : pick(empresas);
+    const [faseCod, faseNome] = pick(fases);
+    const ano = rnd(2015, 2023);
+    const doc = String(rnd(100,999)) + String(rnd(100,999)) + String(rnd(100,999)) + String(rnd(10,99)); // CPF fictício
+    out.push({
+      id: i,
+      numero: `${rnd(1000000,9999999)}-${rnd(10,99)}.${ano}.5.${String(rnd(1,24)).padStart(2,"0")}.${String(rnd(1,999)).padStart(4,"0")}`,
+      estado: est[0], ddd: est[1], justica, tribunal, faseCod, faseNome,
+      ultimaMov: `2026-${String(rnd(6,11)).padStart(2,"0")}-${String(rnd(1,28)).padStart(2,"0")}`,
+      autor: nome, sexo, idade: rnd(24, 78),
+      cpf: `***.${doc.slice(3,6)}.${doc.slice(6,9)}-**`, docAutor: doc,
+      reu, tipoReu, cnpjReu: cnpjs[reu] || null,
+      valor: rnd(8, 900) * 1000 + rnd(0,99)*10,
+      advogado: `${pick([...nomesF,...nomesM])} ${pick(sobren)} · OAB/${est[0]} ${rnd(100000,499999)}`
+    });
+  }
+  return out;
+}
+
+/* ---------- estado ---------- */
+let processos = [], selecionados = new Set(), fila = [], fichas = [], custos = [];
+let busca = null; // { doc, tipo, resultados } quando há busca por CPF/CNPJ ativa
+const filtro = { fases: new Set(["rpv","cump","tj"]), sexo: "", reu: "" };
+const brl = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const brl2 = v => v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const $ = id => document.getElementById(id);
+const dataBR = d => d.split("-").reverse().join("/");
+
+/* ---------- navegação ---------- */
+document.querySelectorAll("[data-tela]").forEach(b => b.onclick = () => irPara(b.dataset.tela));
+function irPara(t){
+  document.querySelectorAll("[data-tela]").forEach(b => b.classList.toggle("ativo", b.dataset.tela===t));
+  document.querySelectorAll(".tela").forEach(s => s.classList.toggle("ativa", s.id==="tela-"+t));
+  atualizarAcao(t);
+  if (t==="fila") renderFila();
+  if (t==="fichas") renderFichas();
+  if (t==="custos") renderCustos();
+  window.scrollTo({top:0});
+}
+function contador(nome, n){
+  document.querySelectorAll(`[data-cont="${nome}"]`).forEach(e => { e.textContent=n; e.classList.toggle("zero", n===0); });
+}
+
+/* ---------- filtros ---------- */
+function ligarChips(id, unico, chave){
+  $(id).querySelectorAll(".chip").forEach(c => c.onclick = () => {
+    if (unico){ $(id).querySelectorAll(".chip").forEach(x=>x.classList.remove("on")); c.classList.add("on"); filtro[chave]=c.dataset.v; }
+    else { c.classList.toggle("on"); c.classList.contains("on") ? filtro.fases.add(c.dataset.v) : filtro.fases.delete(c.dataset.v); }
+    render();
+  });
+}
+ligarChips("chipsFase", false); ligarChips("chipsSexo", true, "sexo"); ligarChips("chipsReu", true, "reu");
+["fEstado","fJustica","fVmin","fVmax","fImin","fImax","fTexto","ordem"].forEach(id => $(id).oninput = render);
+
+$("limpar").onclick = () => {
+  ["fEstado","fJustica","fVmin","fVmax","fImin","fImax","fTexto"].forEach(id=>$(id).value="");
+  filtro.fases = new Set(["rpv","cump","tj"]); filtro.sexo=""; filtro.reu="";
+  document.querySelectorAll("#chipsFase .chip").forEach(c=>c.classList.add("on"));
+  ["chipsSexo","chipsReu"].forEach(id=>$(id).querySelectorAll(".chip").forEach((c,i)=>c.classList.toggle("on", i===0)));
+  render();
+};
+
+function ativos(){
+  let n=0;
+  ["fEstado","fJustica","fVmin","fVmax","fImin","fImax","fTexto"].forEach(id=>{ if($(id).value) n++; });
+  if (filtro.fases.size<3) n++; if (filtro.sexo) n++; if (filtro.reu) n++;
+  return n;
+}
+
+function filtrar(){
+  const est=$("fEstado").value, jus=$("fJustica").value;
+  const vmin=+$("fVmin").value||0, vmax=+$("fVmax").value||Infinity;
+  const imin=+$("fImin").value||0, imax=+$("fImax").value||Infinity;
+  const txt=$("fTexto").value.trim().toLowerCase();
+  const base = busca ? busca.resultados : processos;
+  const r = base.filter(p =>
+    (!est||p.estado===est) && (!jus||p.justica===jus) && (!filtro.sexo||p.sexo===filtro.sexo) && (!filtro.reu||p.tipoReu===filtro.reu) &&
+    filtro.fases.has(p.faseCod) && p.valor>=vmin && p.valor<=vmax && p.idade>=imin && p.idade<=imax &&
+    (!txt || (p.autor+" "+p.reu+" "+p.numero).toLowerCase().includes(txt))
+  );
+  const o=$("ordem").value;
+  r.sort((a,b)=> o==="valor-desc"?b.valor-a.valor : o==="valor-asc"?a.valor-b.valor : o==="idade-asc"?a.idade-b.idade : b.ultimaMov.localeCompare(a.ultimaMov));
+  return r;
+}
+
+/* ---------- lista ---------- */
+function render(){
+  const r = filtrar(), total = r.reduce((s,p)=>s+p.valor,0);
+  const txt = `<b>${r.length}</b> processos · <b>${brl(total)}</b> a receber`;
+  $("resumoLista").innerHTML = txt;
+  $("resumoTopo").innerHTML = `${r.length} processos · ${brl(total)} a receber`;
+  renderBusca();
+  const n = ativos(); $("nFiltros").textContent=n; $("nFiltros").classList.toggle("zero", n===0);
+
+  $("lista").innerHTML = r.length ? r.map(p => `
+    <div class="proc ${selecionados.has(p.id)?"sel":""}" data-id="${p.id}">
+      <div class="marcar">✓</div>
+      <div class="c-autor"><div class="nome">${p.autor}</div><div class="meta">${p.sexo==="F"?"Feminino":"Masculino"} · ${p.idade} anos</div></div>
+      <div class="c-reu"><div class="meta">contra</div><div>${p.reu}</div></div>
+      <div class="c-proc"><span class="pill f-${p.faseCod}">${p.faseNome}</span><div class="num" style="margin-top:4px">${p.tribunal} · ${p.numero}</div></div>
+      <div class="c-valor valor">${brl(p.valor)}</div>
+    </div>`).join("") : `<div class="vazio">Nenhum processo com esses filtros.<br><button class="link" onclick="document.getElementById('limpar').click()">Limpar filtros</button></div>`;
+
+  document.querySelectorAll(".proc").forEach(el => el.onclick = () => {
+    const id=+el.dataset.id;
+    selecionados.has(id) ? selecionados.delete(id) : selecionados.add(id);
+    el.classList.toggle("sel"); atualizarAcao("busca");
+  });
+  atualizarAcao("busca");
+}
+
+function atualizarAcao(tela){
+  const vis = tela==="busca" && selecionados.size>0 && document.querySelector("#tela-busca.ativa");
+  $("acao").classList.toggle("vis", !!vis);
+  const soma = processos.filter(p=>selecionados.has(p.id)).reduce((s,p)=>s+p.valor,0);
+  $("acaoTxt").innerHTML = `<b>${selecionados.size}</b> selecionado${selecionados.size>1?"s":""} · ${brl(soma)}`;
+}
+$("limparSel").onclick = () => { selecionados.clear(); render(); };
+$("selTodos").onclick = () => { filtrar().forEach(p=>selecionados.add(p.id)); render(); };
+
+/* ---------- busca por CPF / CNPJ ---------- */
+const soDig = s => s.replace(/\D/g,"");
+function formatarDoc(d){
+  if (d.length<=11) return d.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+  return d.replace(/^(\d{2})(\d)/,"$1.$2").replace(/^(\d{2})\.(\d{3})(\d)/,"$1.$2.$3").replace(/\.(\d{3})(\d)/,".$1/$2").replace(/(\d{4})(\d)/,"$1-$2");
+}
+$("fDoc").oninput = e => { e.target.value = formatarDoc(soDig(e.target.value).slice(0,14)); $("erroDoc").hidden = true; };
+
+$("formDoc").onsubmit = async e => {
+  e.preventDefault();
+  const d = soDig($("fDoc").value);
+  if (d.length!==11 && d.length!==14){ $("erroDoc").textContent="Digite um CPF (11 dígitos) ou CNPJ (14 dígitos)."; $("erroDoc").hidden=false; return; }
+  const tipo = d.length===11 ? "CPF" : "CNPJ";
+  $("docAtivo").hidden=false; $("docAtivo").innerHTML = `Buscando ${tipo} ${formatarDoc(d)}…`;
+  const resultados = await api.buscarPorDocumento(d);
+  busca = { doc:d, tipo, resultados };
+  custos.unshift({data:new Date().toLocaleDateString("pt-BR"), forn:"Judit", tipo:`Busca por ${tipo}`, qtd:1, valor:PRECOS.documento});
+  render();
+};
+
+function renderBusca(){
+  if (!busca){ $("docAtivo").hidden=true; return; }
+  const comoReu = busca.resultados.filter(p=>p.cnpjReu===busca.doc).length;
+  const papel = busca.tipo==="CNPJ" ? (comoReu? `réu em ${comoReu}` : "") : "autor";
+  $("docAtivo").hidden=false;
+  $("docAtivo").innerHTML = `<span><b>${busca.tipo} ${formatarDoc(busca.doc)}</b> · ${busca.resultados.length} processo${busca.resultados.length===1?"":"s"}${papel?` (${papel})`:""}</span><button class="link" id="sairDoc">Voltar para todos</button>`;
+  $("sairDoc").onclick = () => { busca=null; $("fDoc").value=""; render(); };
+}
+
+function dicaExemplos(){
+  const cpf = processos[0]?.docAutor, cnpj = "11222333000101";
+  $("dicaDoc").innerHTML = `Custo estimado: ${brl2(PRECOS.documento)} por busca. Para testar com os dados fictícios: <button type="button" data-ex="${cpf}">CPF ${formatarDoc(cpf)}</button> ou <button type="button" data-ex="${cnpj}">CNPJ ${formatarDoc(cnpj)}</button>`;
+  document.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{ $("fDoc").value=formatarDoc(b.dataset.ex); $("formDoc").requestSubmit(); });
+}
+
+/* filtros no celular */
+const abrir = v => { $("filtros").classList.toggle("aberto", v); $("fundo").classList.toggle("vis", v); };
+$("abrirFiltros").onclick = () => abrir(true);
+$("fecharFiltros").onclick = () => abrir(false);
+$("fundo").onclick = () => abrir(false);
+
+$("enviarFila").onclick = () => {
+  const ja = new Set(fila.map(p=>p.id));
+  processos.filter(p=>selecionados.has(p.id) && !ja.has(p.id)).forEach(p=>fila.push(p));
+  selecionados.clear(); contador("fila", fila.length); render(); irPara("fila");
+};
+
+/* ---------- consulta ---------- */
+const pedirPet = new Set(); // ids da fila que vão pedir petição
+function custoFila(){
+  const n=fila.length, np=fila.filter(p=>pedirPet.has(p.id)).length;
+  return { n, np, pessoas:n*PRECOS.pessoa, peticoes: np*PRECOS.peticao };
+}
+function renderFila(){
+  $("listaFila").innerHTML = fila.length ? fila.map(p=>`
+    <div class="item">
+      <div><div class="nome">${p.autor}</div><div class="meta">${p.idade} anos · ${p.tribunal} · ${brl(p.valor)}</div></div>
+      <div class="lado">
+        <label class="pet ${pedirPet.has(p.id)?"on":""}"><input type="checkbox" data-pet-fila="${p.id}" ${pedirPet.has(p.id)?"checked":""}> Petição</label>
+        <button class="btn fan peq" data-rem="${p.id}">Remover</button>
+      </div>
+    </div>`).join("") : `<div class="vazio" style="border:0">Nenhuma pessoa na fila.<br><button class="link" onclick="irPara('busca')">Selecionar processos</button></div>`;
+  document.querySelectorAll("[data-rem]").forEach(b=>b.onclick=()=>{ const id=+b.dataset.rem; fila=fila.filter(p=>p.id!==id); pedirPet.delete(id); contador("fila", fila.length); renderFila(); });
+  document.querySelectorAll("[data-pet-fila]").forEach(c=>c.onchange=()=>{ const id=+c.dataset.petFila; c.checked?pedirPet.add(id):pedirPet.delete(id); renderFila(); });
+  const c=custoFila();
+  $("comPeticao").checked = fila.length>0 && c.np===fila.length;
+  $("resumoFila").innerHTML = fila.length ? `
+    <div class="kpi"><b>${c.n}</b><span>pessoas</span></div>
+    <div class="kpi"><b>${brl2(c.pessoas)}</b><span>telefone + renda</span></div>
+    <div class="kpi"><b>${brl2(c.peticoes)}</b><span>${c.np} petiç${c.np===1?"ão":"ões"}</span></div>
+    <div class="kpi"><b>${brl2(c.pessoas+c.peticoes)}</b><span>total estimado</span></div>` : "";
+  $("confirmarConsulta").disabled = fila.length===0;
+}
+$("comPeticao").onchange = e => { fila.forEach(p=> e.target.checked?pedirPet.add(p.id):pedirPet.delete(p.id)); renderFila(); };
+
+$("confirmarConsulta").onclick = async () => {
+  if(!fila.length) return;
+  const c=custoFila(), lote=fila.map(p=>({...p, _pet: pedirPet.has(p.id)}));
+  $("confirmarConsulta").disabled=true; $("statusConsulta").textContent="Consultando…";
+  const res = await api.consultarPessoas(lote);
+  fichas = [...res, ...fichas.filter(f=>!res.some(r=>r.id===f.id))];
+  const hoje = new Date().toLocaleDateString("pt-BR");
+  custos.unshift({data:hoje, forn:"Bureau", tipo:"Telefone + renda", qtd:c.n, valor:c.pessoas});
+  if(c.np) custos.unshift({data:hoje, forn:"Judit", tipo:"Petição", qtd:c.np, valor:c.peticoes});
+  pedirPet.clear();
+  fila=[]; contador("fila",0); contador("fichas", fichas.length);
+  $("statusConsulta").textContent=""; irPara("fichas");
+};
+
+/* ---------- fichas ---------- */
+function renderFichas(){
+  $("infoFichas").textContent = fichas.length ? `${fichas.length} pessoas consultadas` : "Nenhuma consulta feita ainda.";
+  $("listaFichas").innerHTML = fichas.length ? fichas.map(f=>`
+    <div class="card ficha">
+      <div class="cab">
+        <div><h4>${f.autor}</h4><div class="meta">${f.sexo==="F"?"Feminino":"Masculino"} · ${f.idade} anos · CPF ${f.cpf}</div></div>
+        <div class="valor">${brl(f.valor)}</div>
+      </div>
+      <dl>
+        <dt>Telefone</dt><dd><a href="tel:${f.telefone.replace(/\D/g,"")}" style="color:var(--brand);text-decoration:none;font-weight:600">${f.telefone}</a></dd>
+        <dt>Renda</dt><dd>${brl(f.renda)}/mês <span class="meta">(estimada)</span></dd>
+        <dt>Réu</dt><dd>${f.reu}</dd>
+        <dt>Fase</dt><dd><span class="pill f-${f.faseCod}">${f.faseNome}</span></dd>
+        <dt>Processo</dt><dd class="num">${f.tribunal} · ${f.numero}</dd>
+        <dt>Advogado</dt><dd>${f.advogado}</dd>
+      </dl>
+      <div class="acoes">${f.peticao ? `<button class="btn sec peq">Abrir petição</button>` : `<button class="btn fan peq" data-pet="${f.id}">Buscar petição</button>`}</div>
+    </div>`).join("") : `<div class="vazio">Envie processos para consulta para ver as fichas aqui.</div>`;
+  document.querySelectorAll("[data-pet]").forEach(b=>b.onclick=()=>{
+    const f=fichas.find(x=>x.id===+b.dataset.pet); f.peticao="disponível";
+    custos.unshift({data:new Date().toLocaleDateString("pt-BR"), forn:"Judit", tipo:"Petição", qtd:1, valor:PRECOS.peticao});
+    renderFichas();
+  });
+}
+
+$("exportar").onclick = () => {
+  if(!fichas.length) return;
+  const cols=["autor","sexo","idade","cpf","telefone","renda","numero","tribunal","estado","faseNome","reu","valor","advogado"];
+  const esc=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const csv="﻿"+[cols.join(";"),...fichas.map(f=>cols.map(c=>esc(f[c])).join(";"))].join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download="fichas.csv"; a.click();
+};
+
+/* ---------- custos ---------- */
+function renderCustos(){
+  const total=custos.reduce((s,c)=>s+c.valor,0);
+  const porForn = custos.reduce((m,c)=>(m[c.forn]=(m[c.forn]||0)+c.valor,m),{});
+  $("resumoCustos").innerHTML = `<div class="kpi"><b>${brl2(total)}</b><span>total no mês</span></div>` +
+    Object.entries(porForn).map(([f,v])=>`<div class="kpi"><b>${brl2(v)}</b><span>${f}</span></div>`).join("");
+  $("corpoCustos").innerHTML = custos.length ? custos.map(c=>`<tr><td>${c.data}</td><td>${c.forn}</td><td>${c.tipo}</td><td>${c.qtd}</td><td style="text-align:right;font-weight:600">${brl2(c.valor)}</td></tr>`).join("")
+    : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px">Nenhum gasto registrado.</td></tr>`;
+}
+
+/* ---------- início ---------- */
+(async()=>{
+  processos = await api.buscarProcessos();
+  [...new Set(processos.map(p=>p.estado))].sort().forEach(e=>$("fEstado").insertAdjacentHTML("beforeend",`<option>${e}</option>`));
+  dicaExemplos();
+  render();
+})();
+</script>
+</body>
+</html>
