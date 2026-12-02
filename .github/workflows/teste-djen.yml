@@ -1,0 +1,35 @@
+name: Teste DJEN
+
+on:
+  workflow_dispatch:
+    inputs:
+      tribunal:
+        description: "Sigla do tribunal (ex.: TRT2, TJSP, TRF3)"
+        default: "TRT2"
+      dias:
+        description: "Quantos dias para trás"
+        default: "3"
+  push:
+    paths:
+      - "testes/teste-djen.js"
+      - ".github/workflows/teste-djen.yml"
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Rodar teste
+        working-directory: testes
+        run: node teste-djen.js "${{ github.event.inputs.tribunal || 'TRT2' }}" "${{ github.event.inputs.dias || '3' }}"
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultado-djen
+          path: testes/resultado-djen.json
+          if-no-files-found: ignore
